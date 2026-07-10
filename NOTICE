@@ -1,0 +1,12 @@
+DGX Spark 从入门到精通 (dgx-spark-funny)
+Copyright (c) 2026 liu-fans
+
+本仓库采用双协议：
+
+- 教程文档（docs/ 下所有 .md 文件）采用 CC BY-SA 4.0 协议，
+  详见 LICENSE-CC-BY-SA-4.0。
+- 代码脚本（scripts/、*.sh、*.py 等）采用 Apache-2.0 协议，
+  详见 LICENSE（根目录）。
+
+第三方内容（如引用的 NVIDIA 官方文档/示例）版权归其原作者所有，
+仅作引用与链接，不复制。

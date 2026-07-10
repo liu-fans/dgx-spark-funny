@@ -1,0 +1,28 @@
+# 编辑器/系统
+.claude/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.zcode/
+
+# 工作指南与元文档（本地协作用，不发布到公开仓库）
+AGENTS.md
+docs/superpowers/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 模型权重（不提交大文件）
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+
+# 临时文件
+*.tmp
+*.log
