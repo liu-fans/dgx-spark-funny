@@ -5,7 +5,7 @@
 
 > 难度：⭐ 入门
 > 预计时间：40 分钟
-> 你将学会：系统更新、确认 NVIDIA 驱动、CUDA、NVIDIA Container Toolkit
+> 你将学会：Spark预置基础软件环境、常用软件的安装
 > 前置条件：完成 [10 上电配置](../10-power-on-setup/README.md)
 > 🌐官方英文原文：https://docs.nvidia.com/dgx/dgx-spark/system-overview.html#software
 

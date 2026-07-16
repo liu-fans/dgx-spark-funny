@@ -111,8 +111,6 @@ a1b2c3d4e5f6   ghcr.io/open-webui/open-webui:main   ...   Up 30 seconds  0.0.0.0
 
 在笔记本上点击系统托盘的 NVIDIA Sync 图标 → 齿轮图标（设置）→ **Custom** 标签页。
 
-![](assets/03-sync-settings.png)
-
 **3.2 添加自定义应用**
 
 点 **Add New**，按表填写：
@@ -126,13 +124,9 @@ a1b2c3d4e5f6   ghcr.io/open-webui/open-webui:main   ...   Up 30 seconds  0.0.0.0
 
 保存后点击 **Add**。
 
-![](assets/03-sync-add.png)
-
 **3.3 启动隧道**
 
 再次点击系统托盘的 NVIDIA Sync 图标，在 **Custom** 区域点击 **Open WebUI** 激活隧道。状态指示为已连接即成功。
-
-![](assets/03-sync-activate.png)
 
 ⚠️ 如果报错：
 
@@ -150,8 +144,6 @@ a1b2c3d4e5f6   ghcr.io/open-webui/open-webui:main   ...   Up 30 seconds  0.0.0.0
 **4.1 注册管理员账号**
 
 首次访问会让你注册——**第一个注册的账号自动成为管理员**。填入用户名、邮箱、密码（这是 Open WebUI 自己的本地账号体系，与 NVIDIA 无关）。
-
-![](assets/04-first-register.png)
 
 **4.2 登录**
 
@@ -174,8 +166,6 @@ a1b2c3d4e5f6   ghcr.io/open-webui/open-webui:main   ...   Up 30 seconds  0.0.0.0
 **5.2 选择模型**
 
 在顶部下拉框选择 `qwen2.5:32b`（即案例 41 拉取的模型）。如果看不到模型，说明 Ollama 连接有问题，回到步骤 1、4 检查。
-
-![](assets/05-select-model.png)
 
 **5.3 发送消息**
 
