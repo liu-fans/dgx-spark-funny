@@ -14,6 +14,7 @@
 | 53 | 模型量化 + 生产部署 | `#量化` `#部署` | 43 | 🚧规划中 |
 | 54 | 多 Spark 分布式 | `#分布式` `#NCCL` | 43, 47 | 🚧规划中 |
 | 55 | AI 编程助手 | `#vibe-coding` `#IDE` | 46 | 🚧规划中 |
+| [56](56-deepseek-v4-flash-dual-spark/README.md) | 双机部署 DeepSeek-V4-Flash-0731 | `#分布式` `#vLLM` `#NCCL` `#NVFP4` | 41（47/43 规划中） | ✅中文已写 |
 
 ## 贡献进阶案例
 
