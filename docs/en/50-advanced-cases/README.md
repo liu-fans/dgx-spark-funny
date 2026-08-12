@@ -14,7 +14,7 @@ End-to-end projects combining multiple tech stacks, at difficulty ⭐⭐⭐. **S
 | 53 | Model quantization + production deployment | `#quantization` `#deployment` | 43 | 🚧 Planned |
 | 54 | Multi-Spark distributed | `#distributed` `#NCCL` | 43, 47 | 🚧 Planned |
 | 55 | AI coding assistant | `#vibe-coding` `#IDE` | 46 | 🚧 Planned |
-| [56](56-deepseek-v4-flash-dual-spark/README.md) | Dual-Spark deploy DeepSeek-V4-Flash-0731 | `#distributed` `#vLLM` `#NCCL` `#NVFP4` | 41 (47/43 planned) | 🚧 EN pending |
+| [56](56-deepseek-v4-flash-dual-spark/README.md) | Dual-Spark deploy DeepSeek-V4-Flash-0731 | `#distributed` `#vLLM` `#NCCL` `#NVFP4` | 41 (47/43 planned) | ✅ |
 
 ## Contributing an Advanced Case
 
