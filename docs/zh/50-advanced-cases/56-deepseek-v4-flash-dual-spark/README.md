@@ -88,7 +88,7 @@ roceP2p1s0f0 port 1 ==> enP2p1s0f0np0 (Up)
 roceP2p1s0f1 port 1 ==> enP2p1s0f1np1 (Down)
 ```
 
-记下两台都 **Up** 的那个接口名（示例 `enp1s0f1np1`，下文以 `<FABRIC_IF>` 代指），并确认链路已协商到 200G：
+记下两台都 **Up** 的接口名（示例 `enp1s0f0np0` 与 `enP2p1s0f0np0`，两个都要配），并确认链路已协商到 200G：
 
 ```bash
 # 在 DGX Spark 上（head 与 worker 均执行）
@@ -129,10 +129,16 @@ sudo tee /etc/netplan/40-cx7.yaml > /dev/null <<EOF
 network:
   version: 2
   ethernets:
-    <FABRIC_IF>:           # 替换成 ibdev2netdev 看到的接口名，如 enp1s0f1np1
+    enp1s0f0np0:           # 示例里 (Up) 的接口名，以你 ibdev2netdev 输出为准
       addresses:
         - 192.168.100.10/24
       dhcp4: no
+      mtu: 9000
+    enP2p1s0f0np0:
+      addresses:
+        - 192.168.100.11/24
+      dhcp4: no
+      mtu: 9000
 EOF
 sudo chmod 600 /etc/netplan/40-cx7.yaml
 sudo netplan apply
@@ -146,10 +152,16 @@ sudo tee /etc/netplan/40-cx7.yaml > /dev/null <<EOF
 network:
   version: 2
   ethernets:
-    <FABRIC_IF>:
+    enp1s0f0np0:
       addresses:
         - 192.168.100.12/24
       dhcp4: no
+      mtu: 9000  # Jumbo Frames提高吞吐,如果使用交换机可设置为9216
+    enP2p1s0f0np0:
+      addresses:
+        - 192.168.100.13/24
+      dhcp4: no
+      mtu: 9000
 EOF
 sudo chmod 600 /etc/netplan/40-cx7.yaml
 sudo netplan apply
@@ -160,7 +172,6 @@ sudo netplan apply
 | head | `<FABRIC_IF>` | `192.168.100.10` | 同时是 `MASTER_ADDR`、对外 API 主机 |
 | worker | `<FABRIC_IF>` | `192.168.100.12` | worker-first 启动后等待 head 连接 |
 
-> ℹ️ 官方指南为「交换机 + 满带宽」会给**每节点两个 CX-7 端口**都配 IP（如 Node 1 另在 `enP2p1s0f1np1` 上配 `.11`）。双机单根直连线只连了一个端口，配上表一个即可；若你插了两根线追求满带宽，按官方 4.2-3 给四个接口都配 IP。
 
 验证 IP 已生效并测连通（两种方式都执行一下）：
 
@@ -175,6 +186,9 @@ ping -c 3 192.168.100.12
 ✅ 预期输出：`ip addr` 显示 `192.168.100.x/24`；`ping` 为 `0% packet loss`。
 
 > ⚠️ 注意：请确认改的是 CX-7 fabric 口而非管理口，避免把自己 SSH 顶掉。若用交换机且配了 DHCP，可把 manual 换成 `dhcp4: true`（或 Link-Local）。完整的多节点配置、DHCP/Link-Local 选项与回滚（`sudo rm /etc/netplan/40-cx7.yaml && sudo netplan apply`）见 NVIDIA 官方 [multi-sparks-through-switch](https://developer.nvidia.cn/build-spark/multi-sparks-through-switch) 第 5 步——**其基础网络配置对直连同样适用**，只是物理拓扑从「各自接交换机」变成「两两直连」。
+
+> 由于GB10 芯片无法为单个设备提供超过 x4 宽度的 PCIe 通道。因此为了实现 200 Gbps 的传输速率，将启用 ConnectX-7 的 socket 直通，把两条独立的 x4 PCIe 链路聚合起来，从而共同达到 200 Gbps 的带宽。而 ConnectX-7 网卡在 Socket Direct 模式下，分别由 GB10 SoC 的两条独立 PCIe x4 链路（我们称之为路径 A 和路径 B）驱动，所以会把每一个物理接口识别成两个 PCIe 设备，进而对应两个逻辑接口。经由每个 PCIe x4 的连接，只有 100 Gbps，无法满足 200 Gbps 的传输需求，在配置网络和构建流量时，要实现完整的 200 Gbps 带宽必须同时使用这两条链路（路径 A 和路径 B）——即使只用一个物理接口，也需确保两路流量都被激活。
+![](assets/01-logicport.jpg)
 
 ---
 
@@ -233,7 +247,7 @@ docker info | grep -i runtime
 ```bash
 # 在 DGX Spark 上（仅 head）
 ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519      # 已有可跳过
-ssh-copy-id <用户名>@<WORKER_SSH_IP>                  # 推公钥到 worker
+ssh-copy-id <用户名>@<WORKER_SSH_IP>                  # 推公钥到 worker,WORKER_SSH_IP为200G网络IP
 ssh <用户名>@<WORKER_SSH_IP> 'echo ok && hostname'    # 验证免密
 ```
 
@@ -271,13 +285,15 @@ cp .env.dspark.example .env.dspark
 | 字段 | 含义 | 直连环境示例值 |
 |------|------|----------------|
 | `WORKER_HOST` | worker 的 fabric IP | `192.168.100.12` |
-| `WORKER_SCRIPT_DIR` | worker 上仓库目录绝对路径 | 与 head 同构的 `.../DeepSeek-...-2x-DGX-Spark` |
+| `WORKER_SCRIPT_DIR` | worker 上仓库目录绝对路径 | 留空表示与 head 同构的 `.../DeepSeek-...-2x-DGX-Spark` |
 | `MASTER_ADDR` | head 的 fabric IP（NCCL 会合地址） | `192.168.100.10` |
 | `NCCL_SOCKET_IFNAME` | 两台共用的 fabric 控制接口名 | 步骤 1 的 `<FABRIC_IF>`（如 `enp1s0f0np0`） |
 | `NCCL_IB_HCA` | RoCE 网卡名（可选，留空让 NCCL 自动选） | 用 `ibdev2netdev`/`ibstat` 查到的设备，如 `mlx5_0` |
 | `NCCL_IB_GID_INDEX` | RoCE 的 GID 索引（仅指定 HCA 时才需对） | 按你的端口调（仓库用 `3`） |
 | `HF_CACHE` / `WORKER_HF_CACHE` | 两台的 HuggingFace 缓存目录 | 自定义可写路径 |
-| `VLLM_HOST_IP` / `WORKER_VLLM_HOST_IP` | 两台供 vLLM 通信的 IP | 同 fabric IP |
+| `VLLM_HOST_IP` / `WORKER_VLLM_HOST_IP` | **主节点/工作节点** 供 vLLM 通信的 IP | 同 fabric IP |
+| `NODE_RANK` | 节点唯一编号 | 主节点为0，工作节点按需设置  |
+| `HEADLESS`  |  | 主节点留空，工作节点为1 |
 
 服务侧默认值（**引自仓库**，一般无需改，了解含义即可）：
 
@@ -306,7 +322,7 @@ cp .env.dspark.example .env.dspark
 
 ✅ 预期输出：脚本依次构建 base overlay 与 Stage C NVFP4 镜像，末尾打印镜像 tag。构建耗时较长。
 
-> TODO（待核实：仓库 README 的 Build 小节）：具体构建耗时、镜像体积、所需的可用磁盘空间，以仓库当前说明为准（镜像通常较大，确保 `df -h` 有足够空间）。
+> ⚠️ 注意：构建过程会下载 ghcr.io/bjk110/vllm-spark:unholy-fusion-prod-ready 镜像，国内下载速度慢，可提前通过镜像站下载 ghcr.nju.edu.cn/bjk110/vllm-spark:unholy-fusion-prod-ready ，再 docker tag ghcr.nju.edu.cn/bjk110/vllm-spark:unholy-fusion-prod-ready ghcr.io/bjk110/vllm-spark:unholy-fusion-prod-ready 更名。
 
 ---
 
@@ -329,6 +345,23 @@ cp .env.dspark.example .env.dspark
 > ℹ️ DeepSeek-V4-Flash-0731 在 HuggingFace 上可能为 **gated** 模型：若下载提示无权访问，需先在模型页接受条款并用 `huggingface-cli login` 登录。
 >
 > ℹ️ 官方 `0731` 权重还需应用仓库的 **Patch 4**（以 bind-mount 方式生效），具体步骤见仓库 *"Updating to the official 0731 release"* 小节——本章不复制其细节，照该小节操作即可。
+
+
+**如已下载好模型**
+在 `.env.dspark` 中设置模型路径：
+
+```
+DSPARK_MODEL=/绝对路径/DeepSeek-V4-Flash-0731
+```
+
+并修改 docker-compose.dspark.yml： 
+
+```
+volumes:
+      # 添加下面这行：把宿主机的模型路径映射到容器内相同的路径
+      - ${DSPARK_MODEL}:${DSPARK_MODEL}
+```
+
 
 ---
 
@@ -361,6 +394,11 @@ cp .env.dspark.example .env.dspark
 | `--speculative-config` | `{"method":"dspark","num_speculative_tokens":5,"draft_sample_method":"probabilistic"}` | DSpark 投机解码（每步猜 5 个） |
 
 > TODO（待核实：仓库 README）：以上为仓库当前 1M profile 取值；`MTP_NUM_TOKENS`、`max-num-seqs` 等会随仓库迭代与所选 profile 变化，启动前以仓库说明为准。另：仓库强调环境变量 `VLLM_USE_B12X_MOE=1` 必须启用，否则 MoE 路径会静默回退、速度明显下降——该变量已在 compose 中默认设置。
+
+> ⚠️ 注意：启动过程中会出现连续报错：
+> curl: (7) Failed to connect to 127.0.0.1 port 8888 after 0 ms: Couldn't connect to server
+> 它的意思是：启动脚本在等待 vLLM 服务启动并监听 8888 端口，但服务并没有按时启动成功。因为服务启动时间较长，报错会一直出现，需耐心等待。
+> 可运行：docker logs --tail 200 deepseek-v4-flash-0731-dspark-1m-nvfp4-kv-2x-dgx-spark-vllm-dspark-1 查看服务器启动情况和是否有报错。
 
 ---
 
