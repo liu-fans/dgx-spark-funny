@@ -9,7 +9,7 @@
 ![Bilingual](https://img.shields.io/badge/中文-English-informational)
 ![Hardware](https://img.shields.io/badge/hardware-DGX_Spark_GB10-76b900)
 
-> 🌐 语言 / Language：**中文** · [English](docs/en/00-overview/README.md)
+> 🌐 语言 / Language：**中文** · [English](README.en.md)
 > 中文读者 👉 [`docs/zh/`](docs/zh/00-overview/README.md)　·　English readers 👉 [`docs/en/`](docs/en/00-overview/README.md)
 
 ---
